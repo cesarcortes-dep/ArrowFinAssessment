@@ -1,73 +1,30 @@
-# React + TypeScript + Vite
+### State Strategy
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+I used local React state inside a custom hook useMockPriceFeed with a
+setInterval loop. This keeps the 100-250ms updates scoped to the Price Ladder
+only, avoids global re-renders, and stays simple for an assessment. Because the
+data is highly volatile and only needed by this widget, a global store (Context,
+Zustand) would add complexity without a clear benefit. Local state plus memoized
+rows keeps updates fast and predictable.
 
-Currently, two official plugins are available:
+### Scaling the UI
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+If this ladder needed to appear in 10 workspaces simultaneously:
 
-## React Compiler
+- Use a shared feed source (one WebSocket) and fan out to each instance.
+- Keep each ladder virtualized if levels grow (only render visible rows).
+- Memoize rows and use stable references so only changed levels re-render.
+- Throttle UI updates (batch updates to 60fps) to avoid UI overload.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Error Handling
 
-## Expanding the ESLint configuration
+For real-time feeds, I would add a timestamp check: if the last update is older than a threshold, show a
+visible data laggin banner and pause actions as buttons.
+Sequence numbers: detect missed updates and request a resync snapshot.
+A fallback snapshot fetch if the stream is out of sync.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+### Mentorship
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Two practices I would enforce for a junior developer:
+Clear data contracts: explicit TypeScript types and defensive handling of
+missing or malformed data.
